@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#351D16"><title>ميدان التحدي</title><link rel="stylesheet" href="style.css">
+<style>
+body{display:flex;flex-direction:column;min-height:100dvh}
+#top{background:var(--tc,var(--ink));color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;transition:background .3s}
+#top .em{font-size:30px;display:flex}#top b{font-size:18px;line-height:1.2;display:block}#top small{opacity:.9;font-size:13px}
+#top .sc{margin-inline-start:auto;font-weight:900;font-size:26px}
+#bar{height:7px;background:var(--line)}#bar i{display:block;height:100%;background:var(--tan);transform-origin:right;width:100%}#bar.hot i{background:var(--no)}
+main{flex:1;padding:18px 16px 24px;max-width:560px;width:100%;margin:auto;display:flex;flex-direction:column;gap:14px}
+.join{justify-content:center;text-align:center}.join .logo{width:150px;margin:0 auto 4px}.join h1{font-size:44px;font-weight:900;line-height:1.1}
+.code{font-size:38px;font-weight:900;text-align:center;letter-spacing:.3em;direction:ltr}
+.tm{display:flex;align-items:center;gap:12px;width:100%;border:2px solid var(--line);background:#fff;border-radius:18px;padding:12px 16px;font-weight:800;font-size:19px;text-align:start}.tm .ic{font-size:32px;color:var(--c)}.tm[aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}.tm[aria-pressed=true] .ic{color:#fff}.tm small{margin-inline-start:auto;font-weight:600}
+.big{text-align:center;margin:auto 0;display:grid;gap:10px;justify-items:center}.big .ic.h{font-size:92px;color:var(--tc,var(--clay))}.big h2{font-size:30px;font-weight:900;line-height:1.25}
+.qt{font-size:22px;font-weight:800;line-height:1.55}
+.meta{display:flex;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:700;color:var(--clay)}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;border:2px solid var(--line);background:#fff;border-radius:18px;padding:10px 16px;font-size:19px;font-weight:700;text-align:start}
+.opt[aria-pressed=true]{border-color:var(--tc);background:var(--tc);color:#fff}.opt em{font-style:normal;font-weight:900;font-size:17px;min-width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--ink);flex:none}.opt span{flex:1}.opt u{text-decoration:none;font-size:14px;opacity:.85}
+.opt.good{border-color:var(--ok);background:#EDF2E6;color:var(--ink)}.opt.bad{border-color:var(--no);background:#FAEAE6;color:var(--ink)}
+.tf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tf .opt{flex-direction:column;justify-content:center;min-height:130px;font-size:26px;font-weight:900}.tf .ic{font-size:44px}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.cd{border:2px solid var(--line);background:#fff;border-radius:18px;padding:12px;text-align:start;display:grid;gap:2px;position:relative}.cd .ic{font-size:32px;color:var(--clay)}.cd b{font-size:18px}.cd small{font-size:13px;line-height:1.45}.cd i{position:absolute;inset-inline-end:12px;top:12px;font-style:normal;font-weight:800;font-size:13px;color:var(--clay)}
+.cd[aria-pressed=true]{background:var(--tc);border-color:var(--tc);color:#fff}.cd[aria-pressed=true] *{color:#fff}.cd:disabled{opacity:.42}
+.sheet{position:fixed;inset:0;background:#2a1610b3;display:flex;align-items:flex-end;z-index:20}.sheet>div{background:var(--bg);border-radius:26px 26px 0 0;padding:20px 16px 28px;width:100%;max-width:560px;margin:auto auto 0;display:grid;gap:10px;animation:up .2s}
+.mates{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.mates span{background:#fff;border:1.5px solid var(--line);border-radius:99px;padding:1px 12px;font-size:15px;font-weight:600}.mates .off{opacity:.4}.mates .sp{border-color:var(--tc);color:var(--tc);font-weight:800}
+.sg{background:#fff;border-radius:16px;padding:10px 14px;font-size:15px}.sg b{color:var(--tc)}
+.mis{border:2px dashed var(--tan);border-radius:18px;padding:10px 14px;font-size:15px;text-align:start;width:100%;background:transparent}.mis summary{font-weight:800;cursor:pointer}.mis.done{border-style:solid;border-color:var(--ok)}
+.scene{width:100%;border-radius:18px;background:#fff;display:block;max-height:34vh;object-fit:contain}
+.two{display:grid;gap:8px}.two label{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;align-items:center;font-weight:800}
+.send{font-size:20px;min-height:60px;width:100%;position:sticky;bottom:12px;background:var(--tc);box-shadow:0 6px 20px #351d1640}
+.delta{font-size:64px;font-weight:900;line-height:1}.ev{width:100%;display:grid;gap:6px}.ev p{background:#fff;border-radius:12px;padding:6px 12px;font-size:15px;font-weight:600}
+.frieze{--fh:30px}
+</style></head><body>
+<header id="top" hidden><span class="em" id="em"></span><div><b id="tn"></b><small id="un"></small></div><span class="sc" id="sc"></span></header><div id="bar" hidden><i></i></div>
+<main id="m" aria-live="polite"></main><div class="frieze"></div>
+<script src="common.js"></script><script>
+let me=store.get('midan-me'),v=null,key='',sel=null,pick={},ord=[],mt={},lastPhase='',risk=false,busy=false,hid='';
+const m=$('#m'),url=new URLSearchParams(location.search);
+async function start(){const c=url.get('c');if(me&&(!c||c===me.code)){const r=await api('join',{code:me.code,pid:me.pid,token:me.token,back:1});if(r.ok)return go();if(r.net){go();return}}me=null;askCode(c||'')}
+function askCode(c){m.className='join';m.innerHTML=`<div class="logo" style="color:var(--clay)"></div><h1>ميدان التحدي</h1><div class="dots"><i></i></div><label for="c">رمز الدخول</label><input id="c" class="code" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(c)}"><button class="btn" id="g">ادخل الميدان</button>`;
+ const g=async()=>{const x=$('#c').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));let r;try{r=await fetch('/api/peek?code='+encodeURIComponent(x));r=r.ok?await r.json():null}catch{return toast('الاتصال ضعيف، جرّب مرة ثانية')}if(!r)return toast('ما لقينا مسابقة بهذا الرمز');askName(x,r)};$('#g').onclick=g;$('#c').onkeydown=e=>e.key==='Enter'&&g();if(c.length===4)g()}
+function askName(c,r){let t=null;m.className='join';m.innerHTML=`<h1 style="font-size:32px">${esc(r.name)}</h1><input id="n" maxlength="20" placeholder="اسمك" aria-label="اسمك" autocomplete="given-name" style="text-align:center;font-weight:700"><p style="font-weight:700">اختر مجموعتك</p>${r.teams.map(x=>`<button class="tm" style="--c:${x.color}" data-t="${x.id}" aria-pressed="false">${ic(x.icon)}<span>${esc(x.name)}</span><small>${x.n}</small></button>`).join('')}<button class="btn" id="j">جاهز</button>`;
+ $$('.tm').forEach(b=>b.onclick=()=>{t=b.dataset.t;$$('.tm').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+ $('#j').onclick=async()=>{const n=$('#n').value.trim();if(!n)return toast('اكتب اسمك');if(!t)return toast('اختر مجموعتك');const q=await api('join',{code:c,name:n,team:t});if(!q.ok)return toast(q.e);me={code:c,pid:q.pid,token:q.token};store.set('midan-me',me);go()}}
+function go(){m.className='';m.innerHTML='<div class="big"><h2>ندخلك الميدان…</h2></div>';live({code:me.code,role:'player',pid:me.pid,token:me.token},on,async()=>{const r=await api('join',{code:me.code,pid:me.pid,token:me.token,back:1});if(!r.ok&&!r.net&&r.e==='ادخل من جديد'){store.del('midan-me');me=null;key='';$('#top').hidden=$('#bar').hidden=true;askCode(v?.code||'');return false}});try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}}
+const act=async(d,x={})=>{if(busy)return;busy=true;const r=await api('act',{...me,do:d,...x});busy=false;if(!r.ok)toast(r.e||'ما وصلت، جرّبوا مرة ثانية');return r.ok};
+let sgT;const suggest=x=>{clearTimeout(sgT);sgT=setTimeout(()=>api('act',{...me,do:'suggest',v:x}),250)};
+const team=id=>v.teams.find(t=>t.id===id);
+function on(x){v=x;const t=team(v.me?.team);if(!t)return;document.documentElement.style.setProperty('--tc',t.color);$('#top').hidden=false;$('#em').innerHTML=ic(t.icon);$('#tn').textContent=t.name;$('#un').textContent=v.me.name+(v.me.speaker&&v.mode==='speaker'?' · المتحدث الرسمي':'');$('#sc').textContent=num(t.score);
+ if(v.phase!==lastPhase){navigator.vibrate?.(v.phase==='question'?[60,40,60]:30);if(v.phase==='reveal'){const r=v.q.res[t.id];snd.play(r.g>=.99?'ok':'no')}if(v.phase==='question')snd.play('start');lastPhase=v.phase;closeSheet()}
+ const q=v.q,k=[v.phase,v.paused?1:0,q?.run,v.me.can,v.me.frozen,!!v.me.ans,v.me.rescue,v.blitz&&v.me.blitz?.i,v.box?.open,v.me.team,v.q?.why?.done,v.round?.name].join('|');
+ if(k!==key){if(q&&q.run+v.phase!==pick.run){pick={run:q.run+v.phase};sel=null;ord=[];mt={}}key=k;draw()}else patch()}
+const mates=()=>`<div class="mates">${v.me.mates.map(x=>`<span class="${x.on?'':'off'} ${x.sp&&v.mode==='speaker'?'sp':''}">${esc(x.n)}</span>`).join('')}</div>`;
+const mis=()=>v.me.secret?`<details class="mis ${v.me.secret.done?'done':''}"><summary>${ic('secret')} ${v.me.secret.done?'أنجزتم المهمة السرية':'مهمتكم السرية'}</summary><p>${esc(v.me.secret.t)}</p><b>${v.me.secret.done?'':`${v.me.secret.p} من ${v.me.secret.n} · `}المكافأة ${num(v.me.secret.reward)}</b></details>`:'';
+const big=(i,h,p='')=>`<div class="big">${ic(i,'').replace('"ic"','"ic h"')}<h2>${h}</h2>${p?`<p>${p}</p>`:''}</div>`;
+function draw(){const q=v.q,M=v.me,t=team(M.team);m.className='';let h='';
+ if(v.paused)h=big('cup','توقفنا لحظة','المشرف يكمل بعد قليل');
+ else switch(v.phase){
+ case'lobby':h=big(t.icon,'أنت في '+esc(t.name),'انتظر إشارة المشرف')+`<div id="mt">${mates()}</div>`+mis();break;
+ case'intro':h=big('star',esc(v.round.name),esc(v.round.desc))+mis();break;
+ case'tactics':h=`<div><h2 style="font-size:26px;font-weight:900">وقت الأوراق</h2><p>${q.points} نقطة · ${LV[q.level]} · ${esc(v.round.name)}</p></div><p id="tl" style="font-weight:700">${M.can?'اختاروا ورقة أو ورقتين، أو وفّروها لسؤال أهم':`الأوراق بيد ${esc(M.speakerName||'المتحدث')}، تشاوروا معه`}</p><div class="cards" id="cs"></div>`+mis();break;
+ case'question':h=M.frozen?big('freeze','جمّدوكم في هذا السؤال','ردّوها لهم في الجاي'):M.ans?sent():ask();break;
+ case'rescue':h=M.rescue==='wait'?big('rescue','إجابتكم مو صحيحة',`تستخدمون الإنقاذ وتجربون مرة ثانية بنصف النقاط؟ باقي لكم ${M.tools.rescue?.left??0}`)+(M.can?`<button class="btn send" data-r="1">نعم، أنقذونا</button><button class="btn alt" data-r="0">لا، نوفّرها</button>`:`<p style="text-align:center">القرار عند ${esc(M.speakerName)}</p>`):M.rescue==='on'?ask():big('cup','لحظة','مجموعة ثانية تحاول الإنقاذ');break;
+ case'review':h=big('dallah','المشرف يراجع الإجابات','الله يستر');break;
+ case'reveal':{const r=q.res[M.team],g=r.g>=.99;h=`<div class="big">${ic(g?'ok':r.g>0?'star':'no').replace('"ic"','"ic h"')}<div class="delta">${sgn(r.d)}</div><h2>${g?'كفو!':r.g>0?`جزء صحيح: ${Math.round(r.g*100)}%`:r.v==null?'ما وصلت إجابة':'خيرها في غيرها'}</h2><p>الجواب: <b>${esc(q.answer)}</b></p>${q.why?.t===M.team&&q.why.done===null?'<p class="pill" style="font-size:18px">علّلوا إجابتكم الآن!</p>':''}</div><div class="ev">${q.events.filter(e=>e.a===M.team||e.b===M.team).map(e=>`<p>${ic(e.k)} ${esc(e.t)}</p>`).join('')}</div>`+mis();break}
+ case'board':h=big('crown','نهاية الجولة','الترتيب على الشاشة')+mis();break;
+ case'box':if(v.box.open){const p=v.box.prize[M.team];h=big('box',!p?'تركتم الصندوق':{plus:`+${p.n} نقطة!`,minus:`خصم ${p.n} نقطة`,steal:'سرقة إضافية!',shield:'درع إضافي!'}[p.k])}else{const k=v.box.pick[M.team];h=big('box',k?(k==='open'?'قررتم تفتحونه':'قررتم تتركونه'):'صندوق المجهول',k?'ننتظر البقية':'ممكن 500 نقطة، وممكن خصم 300، وممكن سرقة إضافية')+(k?'':M.can?'<button class="btn send" data-b="1">نفتحه!</button><button class="btn alt" data-b="0">نتركه</button>':`<p style="text-align:center">القرار عند ${esc(M.speakerName)}</p>`)}break;
+ case'blitz':{const b=M.blitz;h=b.q?`<p class="meta">صح +100 · خطأ −50 ${b.last?`· السابقة ${b.last.ok?'صح':'خطأ'}`:''}</p><p class="qt" style="text-align:center;font-size:28px;margin:auto 0">${esc(b.q.t)}</p><div class="tf">${b.q.o.map((o,i)=>`<button class="opt" data-z="${i}" ${M.can?'':'disabled'}>${esc(o)}</button>`).join('')}</div>${M.can?`<button class="btn alt" id="rk" aria-pressed="${risk}" ${b.risk?'':'disabled'}>${risk?'المخاطرة شغالة: ±250':`خاطروا بـ 250 (باقي ${b.risk})`}</button>`:`<p style="text-align:center">يجاوب ${esc(M.speakerName)}، ساعدوه بسرعة!</p>`}`:big('fire','خلصتوا كل الأسئلة!');break}
+ case'blitzEnd':h=big('fire','انتهى الوقت','النتيجة على الشاشة');break;
+ case'final':{const i=v.final.findIndex(x=>x.id===M.team);h=big(i?'star':'crown',i?`المركز ${['الأول','الثاني','الثالث','الرابع','الخامس','السادس'][i]}`:'أبطال الميدان!',num(v.final[i].score)+' نقطة');if(!i)snd.play('win')}}
+ m.innerHTML=h;if($('#cs'))cards();wire();patch()}
+const sent=()=>{const a=v.me.ans;return big('ok','وصلت إجابتكم','لا تعلّمون أحد')+`<div class="sg"><b>${esc(a.by||'تصويت المجموعة')}</b>: ${esc(say(a.v))}</div>`};
+function say(x){const q=v.q;if(q.opts)return q.opts.find(o=>o.i===x)?.t;if(q.items)return x.map(i=>q.items[i]).join(' ← ');if(q.left)return x.map((r,i)=>q.left[i]+': '+q.right[r]).join('، ');return x.a+(x.b?' / '+x.b:'')}
+function ask(){const q=v.q,M=v.me;let h=`<div class="meta"><span class="pill">${q.points} نقطة</span><span class="pill">${LV[q.level]}</span>${v.phase==='rescue'?'<span class="pill">محاولة الإنقاذ: نصف النقاط</span>':''}</div><p class="qt">${esc(q.text)}</p>${q.onScreen?`<p class="sg">${ic('eye')} اللوحة تنكشف على الشاشة الكبيرة</p>`:pic(v,q)}<div id="cl"></div>`;
+ if(q.opts)h+=`<div class="${q.kind==='tf'?'tf':'two'}">${q.opts.map(o=>`<button class="opt" data-o="${o.i}" aria-pressed="${sel===o.i}" ${v.phase==='rescue'&&M.first===o.i?'disabled style="opacity:.35"':''}>${q.kind==='tf'?ic(o.i?'no':'ok'):''}<span>${esc(o.t)}</span><u data-u="${o.i}"></u></button>`).join('')}</div>`;
+ if(q.items)h+=`<p>اضغطوا الأحداث بالترتيب</p><div class="two" id="od">${q.items.map((x,i)=>`<button class="opt" data-i="${i}"><em></em><span>${esc(x)}</span></button>`).join('')}</div>`;
+ if(q.left)h+=`<div class="two">${q.left.map((x,i)=>`<label>${esc(x)}<select data-l="${i}"><option value="">اختاروا</option>${q.right.map((r,j)=>`<option value="${j}">${esc(r)}</option>`).join('')}</select></label>`).join('')}</div>`;
+ if(['text','clues'].includes(q.kind))h+=`<input id="ta" maxlength="300" placeholder="اكتبوا الإجابة" aria-label="الإجابة" autocomplete="off">`;if(q.kind==='error')h+=`<textarea id="ta" maxlength="300" placeholder="وش الخطأ؟ وش الصحيح؟ وليش؟" aria-label="الإجابة"></textarea>`;
+ if(q.bonus&&v.phase!=='rescue')h+=`<input id="tb" maxlength="200" placeholder="${esc(q.bonus)} (+100)" aria-label="${esc(q.bonus)}">`;
+ h+=`<div id="sg"></div>`+(M.can?`<button class="btn send" id="sd">${v.mode==='vote'&&q.opts?'صوّت':'إرسال'}</button>`:`<p style="text-align:center;font-weight:700">يرسل الإجابة ${esc(M.speakerName||'المتحدث')}. اختيارك يظهر له كاقتراح.</p>`);return h}
+const val=()=>{const q=v.q;if(q.opts)return sel;if(q.items)return ord;if(q.left)return q.left.map((_,i)=>mt[i]??-1);return{a:$('#ta').value,b:$('#tb')?.value||''}};
+function wire(){const q=v.q;
+ $$('[data-o]').forEach(b=>b.onclick=()=>{sel=+b.dataset.o;$$('[data-o]').forEach(x=>x.setAttribute('aria-pressed',x===b));snd.play('tick');suggest(sel)});
+ const od=()=>{$$('[data-i]').forEach(b=>{const n=ord.indexOf(+b.dataset.i);b.setAttribute('aria-pressed',n>=0);$('em',b).textContent=n>=0?n+1:''});if(ord.length===q.items.length)suggest(ord)};
+ $$('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,n=ord.indexOf(i);n>=0?ord.splice(n):ord.push(i);od()});if($('#od'))od();
+ $$('[data-l]').forEach(s=>{const i=+s.dataset.l;if(mt[i]!=null)s.value=mt[i];s.onchange=()=>{if(s.value===''){delete mt[i]}else{const n=+s.value;for(const k in mt)if(mt[k]===n){delete mt[k];$(`[data-l="${k}"]`).value=''}mt[i]=n}if(Object.keys(mt).length===q.left.length)suggest(val())}});
+ for(const k of['ta','tb']){const e=$('#'+k);if(e){e.value=pick[k]||'';e.oninput=()=>{pick[k]=e.value;suggest(val())}}}
+ if($('#sd'))$('#sd').onclick=async()=>{const x=val();if(q.opts?x==null:q.items?x.length<q.items.length:q.left?x.includes(-1):!x.a.trim())return toast('أكملوا الإجابة أولًا');clearTimeout(sgT);if(await act('answer',{v:x})){snd.play('send');if(v.mode==='vote')$('#sd')&&($('#sd').textContent='وصل صوتك، وتقدر تغيّره')}};
+ $$('[data-r]').forEach(b=>b.onclick=()=>act('rescue',{yes:b.dataset.r==='1'}));$$('[data-b]').forEach(b=>b.onclick=()=>act('box',{open:b.dataset.b==='1'}));
+ $$('[data-z]').forEach(b=>b.onclick=()=>{const r=risk;risk=false;act('blitz',{i:v.me.blitz.i,v:+b.dataset.z,risk:r})});if($('#rk'))$('#rk').onclick=()=>{risk=!risk;$('#rk').textContent=risk?'المخاطرة شغالة: ±250':'خاطروا بـ 250';$('#rk').setAttribute('aria-pressed',risk)}}
+function cards(){const M=v.me;$('#cs').innerHTML=Object.entries(M.tools).filter(([k])=>k!=='rescue').map(([k,x])=>{const on=M.cards.find(c=>c.k===k);return`<button class="cd" data-k="${k}" aria-pressed="${!!on}" ${!M.can||(!x.left&&!on)?'disabled':''}>${ic(k)}<i>باقي ${x.left}</i><b>${TOOL[k][0]}${on?.target?': '+esc(team(on.target).name):''}${on?.amt?' '+on.amt:''}</b><small>${k==='deduct'?`ينقص ${x.amount} من منافسكم فورًا`:k==='duel'?`نفس السؤال لكم ولهم، والفائز +${x.amount}`:k==='steal'?`صح: تأخذون ${x.amount}. خطأ: تدفعون ${x.amount/2}`:TOOL[k][1]}</small>${x.cost?`<small><b style="font-size:13px">التكلفة ${x.cost}</b></small>`:''}</button>`}).join('');
+ $$('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(M.cards.some(c=>c.k===k)||['shield','golden'].includes(k))return act('card',{k});k==='bet'?sheetBet():sheetTarget(k)})}
+const closeSheet=()=>$('.sheet')?.remove();
+function sheet(h){closeSheet();const d=document.createElement('div');d.className='sheet';d.innerHTML=`<div>${h}<button class="btn alt" data-x>رجوع</button></div>`;d.onclick=e=>{if(e.target===d||e.target.dataset.x!=null)closeSheet()};document.body.append(d);return d}
+function sheetTarget(k){const d=sheet(`<h2 style="font-size:22px">${TOOL[k][0]}: على من؟</h2>`+v.teams.filter(t=>t.id!==v.me.team).map(t=>`<button class="tm" style="--c:${t.color}" data-g="${t.id}">${ic(t.icon)}<span>${esc(t.name)}</span><small>${t.score==null?'':num(t.score)}</small></button>`).join(''));$$('[data-g]',d).forEach(b=>b.onclick=()=>{closeSheet();act('card',{k,target:b.dataset.g})})}
+function sheetBet(){const mx=Math.min(v.me.tools.bet.amount,team(v.me.team).score);const d=sheet(`<h2 style="font-size:22px">بكم تراهنون من نقاطكم؟</h2><div class="cards">${[100,200,300,400,500].filter(x=>x<=mx).map(x=>`<button class="btn alt" data-a="${x}">${x}</button>`).join('')||'<p>نقاطكم لا تكفي للرهان</p>'}</div>`);$$('[data-a]',d).forEach(b=>b.onclick=()=>{closeSheet();act('card',{k:'bet',amt:+b.dataset.a})})}
+function patch(){const q=v.q;if($('#mt'))$('#mt').innerHTML=mates();if($('#cs')&&v.phase==='tactics')cards();
+ if($('#sg')){const s=v.me.sugg||[];$('#sg').innerHTML=(s.length?`<div class="sg">${s.map(x=>`<div><b>${esc(x.n)}</b>: ${esc(q.opts?q.opts.find(o=>o.i===x.v)?.t:x.v)}</div>`).join('')}</div>`:'')}
+ $$('[data-u]').forEach(u=>{const n=v.me.votes?.[u.dataset.u];u.textContent=n&&v.mode==='vote'?n+' صوت':''});
+ if($('#cl')&&q){const a=q.clues?q.clues.map((c,i)=>`<p class="sg" style="margin-bottom:6px"><b>الدليل ${['الأول','الثاني','الثالث'][i]} (${Math.round(q.points*[1,2/3,1/3][i])})</b>: ${esc(c)}</p>`).join(''):(q.hints||[]).map(c=>`<p class="sg" style="margin-bottom:6px"><b>تلميح</b>: ${esc(c)}</p>`).join('');if(a!==hid||!$('#cl').innerHTML){$('#cl').innerHTML=a;hid=a}}}
+setInterval(()=>{if(!v)return;const b=$('#bar'),l=leftMs(v);b.hidden=!v.deadline;if(v.deadline){b.firstChild.style.transform=`scaleX(${v.total?Math.min(1,l/v.total):0})`;b.className=l<6000?'hot':''}},100);
+start();
+</script></body></html>

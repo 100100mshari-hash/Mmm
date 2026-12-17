@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: midan-altahaddi
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: echo ok
+    startCommand: node server.js
+    healthCheckPath: /api/ping
+    envVars:
+      - key: ADMIN_PIN
+        sync: false
