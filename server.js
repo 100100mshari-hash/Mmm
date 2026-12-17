@@ -269,7 +269,7 @@ function view(s,k){
  if(s.phase==='lobby')v.names=s.teams.map(t=>Object.values(s.players).filter(p=>p.team===t.id).map(p=>p.name).slice(0,20));
  if(c){const q=c.q,o=v.q={run:c.run,kind:q.kind,points:q.points,level:q.level,scoring:c.scoring};
   o.frozen=c.frozen;o.events=c.events.filter(e=>open||!e.end);
-  if(s.phase!=='tactics'||adm){Object.assign(o,{text:q.text,emoji:q.emoji,img:q.img,scene:q.scene,zoom:c.scoring==='time'&&!!q.img&&q.kind!=='hunt',focus:q.focus||[50,50],bonus:q.bonus,hints:q.hints.slice(0,adm?9:0)});
+  if(s.phase!=='tactics'||adm){Object.assign(o,{text:q.text,emoji:q.emoji,img:q.img,scene:q.scene,zoom:!!q.img&&(q.kind==='hunt'?!!q.focus:c.scoring==='time'),focus:q.focus||[50,50],bonus:q.bonus,hints:q.hints.slice(0,adm?9:0)});
    if(ch(q))o.opts=c.perm.map(i=>({i,t:q.opts[i]}));if(q.kind==='tf')o.opts=[{i:0,t:'صح'},{i:1,t:'خطأ'}];
    if(q.kind==='order')o.items=c.perm.map(i=>q.items[i]);if(q.kind==='match'){o.left=q.pairs.map(p=>p[0]);o.right=c.perm.map(i=>q.pairs[i][1])}
    if(q.kind==='clues')o.clues=q.clues.slice(0,open||s.phase==='review'||s.phase==='rescue'||adm?3:c.clue+1),o.clue=c.clue;
