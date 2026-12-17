@@ -22,5 +22,6 @@ svg.ic{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:3.6;strok
 .net{position:fixed;inset:0 0 auto;background:var(--no);color:#fff;text-align:center;font-weight:700;padding:6px;z-index:98}
 @keyframes up{from{transform:translateY(16px);opacity:0}}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}}
+.zm{overflow:hidden;border-radius:18px;aspect-ratio:3/2;width:100%;background:#fff}.zm img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .12s linear}.emo{font-size:3.6rem;line-height:1.25;text-align:center;letter-spacing:.12em}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}}

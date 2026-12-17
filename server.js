@@ -14,8 +14,8 @@ const norm=s=>String(s||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/
 /* ---------- الإعدادات ---------- */
 const COLORS=['#4F6B3A','#B4532A','#2F5573','#B98520','#7A3F5B','#2F7A72'], ICONS=['palm','cup','tent','dallah','fire','star'];
 const TOOLS=()=>({
- steal:{on:true,uses:2,cost:0,amount:200}, deduct:{on:true,uses:2,cost:100,amount:200}, bet:{on:true,uses:3,cost:0,amount:500},
- shield:{on:true,uses:2,cost:50,amount:0}, freeze:{on:true,uses:1,cost:150,amount:0}, duel:{on:true,uses:2,cost:0,amount:200},
+ steal:{on:true,uses:2,cost:0,amount:200}, deduct:{on:false,uses:2,cost:100,amount:200}, bet:{on:true,uses:3,cost:0,amount:500},
+ shield:{on:true,uses:2,cost:50,amount:0}, freeze:{on:false,uses:1,cost:150,amount:0}, duel:{on:false,uses:2,cost:0,amount:200},
  golden:{on:true,uses:1,cost:0,amount:0}, rescue:{on:true,uses:2,cost:0,amount:50}});
 const TNAME={steal:'سرقة النقاط',deduct:'الخصم',bet:'مضاعفة الرهان',shield:'الدرع',freeze:'التجميد',duel:'المواجهة',golden:'الفرصة الذهبية',rescue:'الإنقاذ'};
 const MISSIONS=[
@@ -36,18 +36,20 @@ function create(b={}){
  if(b.imgs&&typeof b.imgs==='object')for(const[k,v]of Object.entries(b.imgs))if(/^i[\w-]{6,20}$/.test(k)&&okImg(v))s.imgs[k]=v;
  S.set(code,s);conns.set(code,new Set());log(s,'أُنشئت المسابقة');deal(s);save(s);return s}
 const okImg=v=>typeof v==='string'&&v.length<900000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
-const KINDS=['mcq','tf','order','match','text','clues','error'];
+const ch=q=>q.kind==='mcq'||(q.kind==='clues'&&!!q.opts);
+const KINDS=['hunt','mcq','tf','order','match','text','clues','error'];
 function cleanQ(q,id){
  const k=KINDS.includes(q.kind)?q.kind:'mcq',o={id,r:str(q.r,20),kind:k,points:int(q.points,0,2000,100),level:int(q.level,1,4,1),text:str(q.text,600),answer:str(q.answer,400),explain:str(q.explain,600),source:str(q.source,300),bonus:str(q.bonus,120),
-  hints:(Array.isArray(q.hints)?q.hints:[]).slice(0,4).map(x=>str(x,160)).filter(Boolean),time:q.time?int(q.time,5,600,0):0,draft:!!q.draft,
-  scene:['salah','zahrawi','fatih','idrisi'].includes(q.scene)?q.scene:'',img:/^(p-[\w-]+\.jpg|i[\w-]{6,20})$/.test(q.img||'')?q.img:''};
- if(k==='mcq'){o.opts=(q.opts||[]).slice(0,6).map(x=>str(x,140));o.a=int(q.a,0,5,0)}
+  hints:(Array.isArray(q.hints)?q.hints:[]).slice(0,4).map(x=>str(x,160)).filter(Boolean),time:q.time?int(q.time,5,600,0):0,draft:!!q.draft,emoji:str(q.emoji,40),focus:Array.isArray(q.focus)?[int(q.focus[0],0,100,50),int(q.focus[1],0,100,50)]:null,
+  scene:['salah','zahrawi','fatih','idrisi'].includes(q.scene)?q.scene:'',img:/^([pz]-[\w-]+\.jpg|i[\w-]{6,20})$/.test(q.img||'')?q.img:''};
+ if(k==='mcq'||(k==='clues'&&q.opts?.length)){o.opts=(q.opts||[]).slice(0,6).map(x=>str(x,140));o.a=int(q.a,0,5,0)}
  if(k==='tf')o.a=q.a?1:0;
  if(k==='order')o.items=(q.items||[]).slice(0,8).map(x=>str(x,120)).filter(Boolean);
  if(k==='match')o.pairs=(q.pairs||[]).slice(0,7).map(p=>[str(p?.[0],120),str(p?.[1],120)]).filter(p=>p[0]&&p[1]);
  if(k==='text'||k==='clues')o.accepts=(q.accepts||[]).slice(0,20).map(x=>str(x,80)).filter(Boolean);
  if(k==='clues')o.clues=(q.clues||[]).slice(0,3).map(x=>str(x,240));
- const ready=o.text&&(k==='mcq'?o.opts.filter(Boolean).length>1&&!!o.opts[o.a]:k==='order'?o.items.length>1:k==='match'?o.pairs.length>1:k==='clues'?o.clues.filter(Boolean).length===3&&(o.answer||o.accepts.length):k==='tf'?true:!!(o.answer||o.accepts?.length));
+ if(k==='hunt'&&!o.text)o.text='وين هذا؟ جيبوا الطلب بسرعة!';
+ const ready=o.text&&(k==='mcq'?o.opts.filter(Boolean).length>1&&!!o.opts[o.a]:k==='order'?o.items.length>1:k==='match'?o.pairs.length>1:k==='clues'?o.clues.filter(Boolean).length===3&&(o.answer||o.accepts.length):k==='tf'?true:k==='hunt'?!!(o.img||o.text):!!(o.answer||o.accepts?.length));
  if(!ready)o.draft=true;return o}
 function cleanR(r,id){return{id,name:str(r.name,50)||'جولة',kind:KINDS.includes(r.kind)?r.kind:'mcq',desc:str(r.desc,200),scoring:['flat','time','rank','clues'].includes(r.scoring)?r.scoring:'flat',time:int(r.time,5,600,30),count:int(r.count,1,30,3),on:r.on!==false}}
 function validBank(b){try{if(!b||!Array.isArray(b.rounds)||!Array.isArray(b.questions)||!b.rounds.length)return null;
@@ -78,11 +80,11 @@ function nextQ(s,qid){
  if(q.draft)return;
  s.used[q.id]=1;s.usedInRound=(s.usedInRound||0)+1;
  const c=s.cur={run:rid(6),qid:q.id,kind:q.kind,q:JSON.parse(JSON.stringify(q)),cards:{},ans:{},draft:{},votes:{},clue:0,events:[],res:null,rescue:{},frozen:[],scoring:r.scoring,no:(s.no=(s.no||0)+1),snap:s.teams.map(t=>[t.id,JSON.stringify(t.secret),t.shield])};
- if(q.kind==='mcq')c.perm=shuffle(q.opts.map((o,i)=>i).filter(i=>q.opts[i]));
+ if(ch(q))c.perm=shuffle(q.opts.map((o,i)=>i).filter(i=>q.opts[i]));
  if(q.kind==='order'){do c.perm=shuffle(q.items.map((_,i)=>i));while(c.perm.every((v,i)=>v===i))}
  if(q.kind==='match')c.perm=shuffle(q.pairs.map((_,i)=>i));
  const any=Object.entries(s.set.tools).some(([k,v])=>v.on&&k!=='rescue');
- any?setPhase(s,'tactics',s.set.tacticsTime):openQ(s)}
+ any&&q.kind!=='hunt'?setPhase(s,'tactics',s.set.tacticsTime):openQ(s)}
 function play(s,t,k,o){ // ورقة تكتيكية
  const c=s.cur,tool=s.set.tools[k];if(s.phase!=='tactics'||!c||!tool||!tool.on||k==='rescue')return'الأوراق مقفلة الآن';
  const mine=c.cards[t.id]=c.cards[t.id]||[];
@@ -123,7 +125,7 @@ const active=s=>s.teams.filter(t=>!s.cur.frozen.includes(t.id));
 const members=(s,t)=>Object.values(s.players).filter(p=>p.team===t);
 function canSend(s,p){const t=T(s,p.team);if(!t)return false;if(s.set.mode==='speaker')return t.speaker===p.id||!t.speaker;return true}
 function shape(c,v){const q=c.q; // يتحقق من شكل الإجابة
- if(q.kind==='mcq'){v=+v;return c.perm.includes(v)?v:null}
+ if(q.kind==='hunt')return null;if(ch(q)){v=+v;return c.perm.includes(v)?v:null}
  if(q.kind==='tf')return v===0||v===1?v:null;
  if(q.kind==='order'||q.kind==='match'){const n=c.perm.length;return Array.isArray(v)&&v.length===n&&new Set(v).size===n&&v.every(x=>Number.isInteger(x)&&x>=0&&x<n)?v:null}
  const a=str(v?.a??v,300);return a?{a,b:q.bonus?str(v?.b,200):''}:null}
@@ -133,10 +135,10 @@ function answer(s,p,v){
  const t=T(s,p.team);if(!t)return'اختر مجموعتك أولًا';if(c.frozen.includes(t.id))return'مجموعتكم مجمّدة في هذا السؤال';
  v=shape(c,v);if(v===null)return'أكملوا الإجابة أولًا';
  if(s.phase==='rescue'){if(c.rescue[t.id]!=='on')return'الإنقاذ غير مفعّل لمجموعتكم';if(!canSend(s,p))return'الإرسال للمتحدث الرسمي';
-  if(c.q.kind==='mcq'&&v===c.first[t.id].v)return'هذه إجابتكم الأولى، اختاروا غيرها';
+  if(ch(c.q)&&v===c.first[t.id].v)return'هذه إجابتكم الأولى، اختاروا غيرها';
   c.ans[t.id]={v,at:now,by:p.id,rescue:true,clue:c.clue};c.rescue[t.id]='sent';if(!Object.values(c.rescue).some(x=>x==='on'||x==='wait'))endRescue(s);return}
  if(c.ans[t.id])return'وصلت إجابة مجموعتكم، ولا يمكن تغييرها';
- if(s.set.mode==='vote'&&['mcq','tf'].includes(c.q.kind)){
+ if(s.set.mode==='vote'&&(ch(c.q)||c.q.kind==='tf')){
   const vs=c.votes[t.id]=c.votes[t.id]||{};vs[p.id]={v,at:now};
   const on=members(s,t.id).filter(m=>online(s,m.id));if(on.every(m=>vs[m.id]))tally(s,t,now)
  }else{if(!canSend(s,p))return'الإرسال للمتحدث الرسمي';c.ans[t.id]={v,at:now,by:p.id,clue:c.clue}}
@@ -144,7 +146,7 @@ function answer(s,p,v){
 function tally(s,t,now){const c=s.cur,vs=Object.values(c.votes[t.id]||{});if(!vs.length||c.ans[t.id])return;const n={};vs.forEach(x=>{const k=x.v;(n[k]=n[k]||{c:0,at:x.at}).c++;n[k].at=Math.min(n[k].at,x.at)});
  const k=Object.keys(n).sort((a,b)=>n[b].c-n[a].c||n[a].at-n[b].at)[0];c.ans[t.id]={v:+k,at:Math.max(...vs.map(x=>x.at)),by:'vote',clue:c.clue}}
 function grade(s,t){const c=s.cur,q=c.q,a=c.ans[t.id];if(!a)return 0;
- if(q.kind==='mcq'||q.kind==='tf')return a.v===q.a?1:0;
+ if(q.kind==='hunt')return 1;if(ch(q)||q.kind==='tf')return a.v===q.a?1:0;
  if(q.kind==='order')return a.v.filter((x,i)=>c.perm[x]===i).length/c.perm.length;
  if(q.kind==='match')return a.v.filter((x,i)=>c.perm[x]===i).length/c.perm.length;
  if(q.kind==='error')return null;
@@ -208,7 +210,7 @@ function next(s){ // الزر الرئيسي عند المشرف
  case'lobby':if(!r.length)return'لا توجد أسئلة جاهزة';return goRound(s,r[0].i);
  case'intro':return nextQ(s);case'tactics':return openQ(s);case'question':return closeQ(s);
  case'review':return settle(s);case'rescue':return endRescue(s);
- case'reveal':if(s.cur?.why&&s.cur.why.done===null)s.cur.why.done='skip';return nextQ(s);
+ case'reveal':if(s.cur?.why&&s.cur.why.done===null)s.cur.why.done='skip';if(s.back){const b=s.back;s.back=null;s.cur=null;s.round=b.r;s.usedInRound=b.u;if(b.r<0)return goRound(s,r[0].i);if(b.p==='board')return board(s);if(b.p==='intro')return setPhase(s,'intro')}return nextQ(s);
  case'box':if(!s.box.open)return closeBox(s);return advance(s);case'board':return advance(s);
  case'blitz':return endBlitz(s);case'blitzEnd':return final(s)}}
 function advance(s){const r=onRounds(s),at=r.filter(x=>x.i<=s.round).length;
@@ -223,11 +225,16 @@ function admin(s,m){const c=s.cur;switch(m.cmd){
  case'resume':if(s.paused){const d=Date.now()-s.paused;s.deadline+=d;s.start+=d;s.paused=0;arm(s)}return;
  case'extend':if(s.deadline){const x=int(m.sec,5,120,15)*1000;s.deadline+=x;s.total+=x;if(!s.paused)arm(s)}return;
  case'ask':{if(['tactics','question','review','rescue'].includes(s.phase))return'أنهوا السؤال الحالي أو ألغوه أولًا';const q=s.bank.questions.find(q=>q.id===m.id);if(!q||q.draft)return'السؤال غير مكتمل';const i=s.bank.rounds.findIndex(r=>r.id===q.r);if(i<0)return'الجولة غير موجودة';if(i!==s.round){s.round=i;s.usedInRound=0}return nextQ(s,q.id)}
- case'round':{const i=s.bank.rounds.findIndex(r=>r.id===m.id);if(i<0||!roundQ(s,s.bank.rounds[i]).length)return'لا توجد أسئلة جاهزة في هذه الجولة';if(c&&!['reveal'].includes(s.phase))voidRun(s);return goRound(s,i)}
+ case'round':{const i=s.bank.rounds.findIndex(r=>r.id===m.id);if(i<0||!roundQ(s,s.bank.rounds[i]).length)return'لا توجد أسئلة جاهزة في هذه الجولة';s.back=null;if(c&&!['reveal'].includes(s.phase))voidRun(s);return goRound(s,i)}
+ case'hunt':{if(['tactics','question','review','rescue','blitz'].includes(s.phase))return'انتظروا نهاية السؤال الحالي';if(m.img&&!okImg(m.img))return'الصورة كبيرة أو نوعها غير مدعوم';if(!m.img&&!str(m.text,10))return'صوّروا الصورة أو اكتبوا الطلب';
+  let r=s.bank.rounds.find(r=>r.kind==='hunt');if(!r){r=cleanR({name:'جيبوها!',kind:'hunt',desc:'شوفوا الصورة، افهموا الشفرة، وأول مجموعة تجيب الطلب تاخذ الدرجة.',scoring:'rank',time:180,count:3},'rh');s.bank.rounds.push(r)}
+  const q=cleanQ({r:r.id,kind:'hunt',text:m.text,answer:m.answer,points:m.points,level:1,time:m.time},'q'+rid(5));if(m.img){q.img='i'+rid(8);s.imgs[q.img]=m.img}q.draft=false;s.bank.questions.push(q);s.bankV=(s.bankV||0)+1;if(!m.start)return;
+  if(!s.back)s.back={r:s.round,u:s.usedInRound||0,p:s.phase};s.round=s.bank.rounds.indexOf(r);return nextQ(s,q.id)}
+ case'arrive':{if(s.phase!=='question'||c.q.kind!=='hunt'||s.paused)return'الوقت انتهى';const t=T(s,m.team);if(!t)return;if(c.ans[t.id]){delete c.ans[t.id];return}c.ans[t.id]={v:{a:'جابوها'},at:Date.now(),by:'admin',clue:0};if(s.teams.every(t=>c.ans[t.id]))closeQ(s);return}
  case'grade':{if(s.phase!=='review'||!(m.team in c.g))return;const g=+m.g;if(![0,.5,1].includes(g)||!c.ans[m.team])return;if(m.bonus){if(m.team in c.b)c.b[m.team]=g}else c.g[m.team]=g;return}
  case'why':if(s.phase==='reveal'&&c.why&&c.why.done===null){const t=T(s,c.why.t),ok=!!m.ok;c.why.done=ok?'yes':'no';post(s,ok?`${t.name}: تعليل صحيح`:`${t.name}: لم تعلل`,{[t.id]:ok?50:-Math.round(c.res[t.id].pts/2)})}return;
  case'repeat':{if(!c)return;const id=c.qid;voidRun(s);s.usedInRound--;log(s,'أُعيد السؤال');return nextQ(s,id)}
- case'cancelQ':if(!c)return;voidRun(s);delete s.used[c.qid];s.usedInRound=Math.max(0,s.usedInRound-1);log(s,'أُلغي السؤال');s.cur=null;return setPhase(s,'intro');
+ case'cancelQ':if(!c)return;voidRun(s);delete s.used[c.qid];s.usedInRound=Math.max(0,s.usedInRound-1);log(s,'أُلغي السؤال');s.cur=null;if(s.back){const b=s.back;s.back=null;s.round=b.r;s.usedInRound=b.u;return setPhase(s,b.r<0?'lobby':b.p==='board'?'board':'intro')}return setPhase(s,'intro');
  case'undo':return undo(s,+m.id);
  case'points':{const t=T(s,m.team),n=int(m.n,-5000,5000,0);if(!t||!n)return'حددوا المجموعة والنقاط';post(s,`${t.name}: ${n>0?'إضافة':'خصم'} من المشرف${m.why?' ('+str(m.why,60)+')':''}`,{[t.id]:n},{run:null});return}
  case'box':if(['tactics','question','review','rescue','blitz'].includes(s.phase))return'انتظروا نهاية السؤال';return openBox(s);
@@ -247,7 +254,7 @@ function admin(s,m){const c=s.cur;switch(m.cmd){
  case'saveR':{const cur=R(s)?.id,i=s.bank.rounds.findIndex(r=>r.id===m.r?.id),r=cleanR(m.r||{},i>=0?m.r.id:'r'+rid(5));i>=0?s.bank.rounds[i]=r:s.bank.rounds.push(r);s.bankV=(s.bankV||0)+1;if(cur)s.round=s.bank.rounds.findIndex(r=>r.id===cur);return}
  case'moveR':case'delR':{const cur=R(s)?.id,i=s.bank.rounds.findIndex(r=>r.id===m.id);if(i<0)return;if(m.cmd==='delR'){if(m.id===cur&&s.phase!=='final')return'لا تُحذف الجولة الجارية';s.bank.rounds.splice(i,1);s.bank.questions=s.bank.questions.filter(q=>q.r!==m.id)}else{const j=i+(m.up?-1:1);if(j<0||j>=s.bank.rounds.length)return;const a=s.bank.rounds;[a[i],a[j]]=[a[j],a[i]]}if(cur)s.round=s.bank.rounds.findIndex(r=>r.id===cur);s.bankV=(s.bankV||0)+1;return}
  case'bank':{const b=validBank(m.bank);if(!b)return'ملف الأسئلة غير صالح';if(s.phase!=='lobby')return'يُستورد البنك قبل بدء المسابقة';s.bank=b;if(m.imgs)for(const[k,v]of Object.entries(m.imgs))if(/^i[\w-]{6,20}$/.test(k)&&okImg(v))s.imgs[k]=v;s.bankV=(s.bankV||0)+1;return}
- case'restart':{s.ledger=[];s.used={};s.round=-1;s.no=0;s.boxDone=s.blitzDone=false;s.box=s.blitz=s.cur=null;s.teams.forEach(t=>{t.uses={};t.shield=-1;t.frozenAt=-9});deal(s);setPhase(s,'lobby');log(s,'بدأت من جديد');return}
+ case'restart':{s.back=null;s.ledger=[];s.used={};s.round=-1;s.no=0;s.boxDone=s.blitzDone=false;s.box=s.blitz=s.cur=null;s.teams.forEach(t=>{t.uses={};t.shield=-1;t.frozenAt=-9});deal(s);setPhase(s,'lobby');log(s,'بدأت من جديد');return}
  default:return'أمر غير معروف'}}
 
 /* ---------- ما يراه كل طرف ---------- */
@@ -262,15 +269,15 @@ function view(s,k){
  if(s.phase==='lobby')v.names=s.teams.map(t=>Object.values(s.players).filter(p=>p.team===t.id).map(p=>p.name).slice(0,20));
  if(c){const q=c.q,o=v.q={run:c.run,kind:q.kind,points:q.points,level:q.level,scoring:c.scoring};
   o.frozen=c.frozen;o.events=c.events.filter(e=>open||!e.end);
-  if(s.phase!=='tactics'||adm){Object.assign(o,{text:q.text,...(k.role==='player'&&c.scoring==='time'&&(q.img||q.scene)?{onScreen:true}:{img:q.img,scene:q.scene}),bonus:q.bonus,hints:q.hints.slice(0,adm?9:0)});
-   if(q.kind==='mcq')o.opts=c.perm.map(i=>({i,t:q.opts[i]}));if(q.kind==='tf')o.opts=[{i:0,t:'صح'},{i:1,t:'خطأ'}];
+  if(s.phase!=='tactics'||adm){Object.assign(o,{text:q.text,emoji:q.emoji,img:q.img,scene:q.scene,zoom:c.scoring==='time'&&!!q.img&&q.kind!=='hunt',focus:q.focus||[50,50],bonus:q.bonus,hints:q.hints.slice(0,adm?9:0)});
+   if(ch(q))o.opts=c.perm.map(i=>({i,t:q.opts[i]}));if(q.kind==='tf')o.opts=[{i:0,t:'صح'},{i:1,t:'خطأ'}];
    if(q.kind==='order')o.items=c.perm.map(i=>q.items[i]);if(q.kind==='match'){o.left=q.pairs.map(p=>p[0]);o.right=c.perm.map(i=>q.pairs[i][1])}
    if(q.kind==='clues')o.clues=q.clues.slice(0,open||s.phase==='review'||s.phase==='rescue'||adm?3:c.clue+1),o.clue=c.clue;
    if(!adm&&q.hints.length&&s.phase!=='tactics'){const f=s.phase==='question'?(Date.now()-s.start)/s.total:1;o.hintsAt=q.hints.map((h,i)=>(i+1)/(q.hints.length+1));o.hints=q.hints.filter((h,i)=>f>=o.hintsAt[i]-.005)}}
   o.sent=s.teams.filter(t=>c.ans[t.id]).map(t=>t.id);
-  if(s.phase==='tactics')o.played=s.teams.filter(t=>(c.cards[t.id]||[]).length).length;
+  if(s.phase==='tactics')o.on=Object.keys(s.set.tools).filter(k=>s.set.tools[k].on&&k!=='rescue'),o.played=s.teams.filter(t=>(c.cards[t.id]||[]).length).length;
   if(s.phase==='rescue')o.rescue=Object.fromEntries(Object.entries(c.rescue).map(([k,v])=>[k,v]));
-  if(open||adm){o.answer=q.kind==='mcq'?q.opts[q.a]:q.kind==='tf'?['صح','خطأ'][q.a]:q.kind==='order'?q.items.join(' ← '):q.kind==='match'?q.pairs.map(p=>p.join(': ')).join(' | '):q.answer||q.accepts?.[0]||'';if(q.kind==='mcq'||q.kind==='tf')o.a=q.a;if(q.kind==='order')o.right=q.items;if(q.kind==='match')o.pairs=q.pairs;o.explain=q.explain;o.source=q.source}
+  if(open||adm){o.answer=ch(q)?q.opts[q.a]:q.kind==='tf'?['صح','خطأ'][q.a]:q.kind==='order'?q.items.join(' ← '):q.kind==='match'?q.pairs.map(p=>p.join(': ')).join(' | '):q.answer||q.accepts?.[0]||'';if(ch(q)||q.kind==='tf')o.a=q.a;if(q.kind==='order')o.right=q.items;if(q.kind==='match')o.pairs=q.pairs;o.explain=q.explain;o.source=q.source}
   if(open){o.res={};for(const t of s.teams){const x=c.res[t.id];o.res[t.id]={...x,v:show(c,x.v),d:s.ledger.filter(e=>e.run===c.run&&!e.undone).reduce((a,e)=>a+(e.d[t.id]||0),0)}}o.why=c.why||null}
  }
  if(s.phase==='box'){v.box={open:s.box.open,picked:Object.keys(s.box.pick),pick:s.box.open?s.box.pick:mine?{[mine]:s.box.pick[mine]}:{},prize:s.box.open?Object.fromEntries(s.teams.filter(t=>s.box.pick[t.id]==='open').map(t=>[t.id,s.box.prize[t.id]])):{}}}
@@ -290,7 +297,7 @@ function view(s,k){
    teams:s.teams.map(t=>({id:t.id,speaker:t.speaker,secret:t.secret,left:Object.fromEntries(Object.keys(s.set.tools).map(k=>[k,left(s,t,k)]))}))};
   if(c){v.admin.cards=c.cards;if(c.g&&['review'].includes(s.phase))v.admin.review=s.teams.map(t=>({id:t.id,v:show(c,c.ans[t.id]?.v),b:c.ans[t.id]?.v?.b||'',g:c.g[t.id],bg:t.id in c.b?c.b[t.id]:undefined,frozen:c.frozen.includes(t.id),none:!c.ans[t.id]}));v.admin.ready=c.g?ready(s):false;v.admin.live=Object.fromEntries(s.teams.map(t=>[t.id,c.ans[t.id]?show(c,c.ans[t.id].v):null]))}}
  return v}
-function show(c,v){if(v==null)return null;const q=c.q;return q.kind==='mcq'?q.opts[v]:q.kind==='tf'?['صح','خطأ'][v]:q.kind==='order'?v.map(x=>q.items[c.perm[x]]).join(' ← '):q.kind==='match'?v.map((x,i)=>q.pairs[i][0]+': '+q.pairs[c.perm[x]][1]).join(' | '):v.a+(v.b?' / '+v.b:'')}
+function show(c,v){if(v==null)return null;const q=c.q;return ch(q)?q.opts[v]:q.kind==='tf'?['صح','خطأ'][v]:q.kind==='order'?v.map(x=>q.items[c.perm[x]]).join(' ← '):q.kind==='match'?v.map((x,i)=>q.pairs[i][0]+': '+q.pairs[c.perm[x]][1]).join(' | '):v.a+(v.b?' / '+v.b:'')}
 const push=s=>{if(s._p)return;s._p=setTimeout(()=>{s._p=null;for(const k of conns.get(s.code)||[]){try{k.res.write('data: '+JSON.stringify(view(s,k))+'\n\n')}catch{}}save(s);
  clearTimeout(s._h);if(s.phase==='question'&&!s.paused&&s.cur?.q.hints.length&&s.cur.kind!=='clues'){const n=s.cur.q.hints.length,nx=s.cur.q.hints.map((_,i)=>s.start+s.total*(i+1)/(n+1)).find(x=>x>Date.now()+5);if(nx)s._h=setTimeout(()=>push(s),nx-Date.now()+10)}},25)};
 
@@ -327,7 +334,7 @@ const server=http.createServer(async(q,r)=>{
    if(name)p.name=name;p.team=t.id;s.teams.forEach(x=>{if(x.speaker===p.id&&x!==t)x.speaker=null});if(!t.speaker)t.speaker=p.id;push(s);return send(200,{pid:p.id,token:p.token})}
   if(act==='act'){const p=s.players[m.pid];if(!p||!eq(p.token,m.token))return send(403,{e:'ادخل من جديد',gone:true});const t=T(s,p.team);let e;
    if(m.do==='answer')e=answer(s,p,m.v);
-   else if(m.do==='suggest'){const c=s.cur;if(c&&t&&['question','rescue'].includes(s.phase)&&!c.ans[t.id]?.by){const v=shape(c,m.v);(c.draft[t.id]=c.draft[t.id]||{});if(v===null)delete c.draft[t.id][p.id];else c.draft[t.id][p.id]=c.q.kind==='mcq'||c.q.kind==='tf'?v:show(c,v)}}
+   else if(m.do==='suggest'){const c=s.cur;if(c&&t&&['question','rescue'].includes(s.phase)&&!c.ans[t.id]?.by){const v=shape(c,m.v);(c.draft[t.id]=c.draft[t.id]||{});if(v===null)delete c.draft[t.id][p.id];else c.draft[t.id][p.id]=ch(c.q)||c.q.kind==='tf'?v:show(c,v)}}
    else if(m.do==='card')e=!t?'اختر مجموعتك':!canSend(s,p)&&s.set.mode==='speaker'?'الأوراق بيد المتحدث الرسمي':s.paused?'اللعبة متوقفة':play(s,t,String(m.k),m);
    else if(m.do==='rescue')e=useRescue(s,p,!!m.yes);
    else if(m.do==='box'){if(s.phase!=='box'||s.box.open||!t)e='انتهى وقت الصندوق';else if(!canSend(s,p))e='القرار للمتحدث الرسمي';else if(!s.box.pick[t.id]){s.box.pick[t.id]=m.open?'open':'leave';if(s.teams.every(t=>s.box.pick[t.id]))closeBox(s)}}
