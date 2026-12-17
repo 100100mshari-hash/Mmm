@@ -2,7 +2,7 @@
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
 const defaults=require('./questions');
-const PORT=+process.env.PORT||8080, PIN=process.env.ADMIN_PIN||'', DATA=path.join(__dirname,'data');
+const PORT=+process.env.PORT||8080, PIN=process.env.ADMIN_PIN||'', nrm=s=>String(s??'').trim().replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776), DATA=path.join(__dirname,'data');
 const S=new Map(), conns=new Map(); // code -> session, code -> Set(conn)
 const rid=n=>crypto.randomBytes(n||9).toString('base64url');
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -40,7 +40,7 @@ const ch=q=>q.kind==='mcq'||(q.kind==='clues'&&!!q.opts);
 const KINDS=['hunt','mcq','tf','order','match','text','clues','error'];
 function cleanQ(q,id){
  const k=KINDS.includes(q.kind)?q.kind:'mcq',o={id,r:str(q.r,20),kind:k,points:int(q.points,0,2000,100),level:int(q.level,1,4,1),text:str(q.text,600),answer:str(q.answer,400),explain:str(q.explain,600),source:str(q.source,300),bonus:str(q.bonus,120),
-  hints:(Array.isArray(q.hints)?q.hints:[]).slice(0,4).map(x=>str(x,160)).filter(Boolean),time:q.time?int(q.time,5,600,0):0,draft:!!q.draft,emoji:str(q.emoji,40),focus:Array.isArray(q.focus)?[int(q.focus[0],0,100,50),int(q.focus[1],0,100,50)]:null,
+  hints:(Array.isArray(q.hints)?q.hints:[]).slice(0,4).map(x=>str(x,160)).filter(Boolean),time:q.time?int(q.time,5,600,0):0,draft:!!q.draft,emoji:str(q.emoji,40),focus:Array.isArray(q.focus)?[int(q.focus[0],0,100,50),int(q.focus[1],0,100,50)]:null,zm:Array.isArray(q.zm)?[Math.min(20,Math.max(1,+q.zm[0]||4)),Math.min(10,Math.max(1,+q.zm[1]||2))]:null,
   scene:['salah','zahrawi','fatih','idrisi'].includes(q.scene)?q.scene:'',img:/^([pz]-[\w-]+\.jpg|i[\w-]{6,20})$/.test(q.img||'')?q.img:''};
  if(k==='mcq'||(k==='clues'&&q.opts?.length)){o.opts=(q.opts||[]).slice(0,6).map(x=>str(x,140));o.a=int(q.a,0,5,0)}
  if(k==='tf')o.a=q.a?1:0;
@@ -269,7 +269,7 @@ function view(s,k){
  if(s.phase==='lobby')v.names=s.teams.map(t=>Object.values(s.players).filter(p=>p.team===t.id).map(p=>p.name).slice(0,20));
  if(c){const q=c.q,o=v.q={run:c.run,kind:q.kind,points:q.points,level:q.level,scoring:c.scoring};
   o.frozen=c.frozen;o.events=c.events.filter(e=>open||!e.end);
-  if(s.phase!=='tactics'||adm){Object.assign(o,{text:q.text,emoji:q.emoji,img:q.img,scene:q.scene,zoom:!!q.img&&(q.kind==='hunt'?!!q.focus:c.scoring==='time'),focus:q.focus||[50,50],bonus:q.bonus,hints:q.hints.slice(0,adm?9:0)});
+  if(s.phase!=='tactics'||adm){Object.assign(o,{text:q.text,emoji:q.emoji,img:q.img,scene:q.scene,zoom:!!q.img&&(q.kind==='hunt'?!!q.focus:c.scoring==='time'),focus:q.focus||[50,50],zm:q.zm||null,bonus:q.bonus,hints:q.hints.slice(0,adm?9:0)});
    if(ch(q))o.opts=c.perm.map(i=>({i,t:q.opts[i]}));if(q.kind==='tf')o.opts=[{i:0,t:'صح'},{i:1,t:'خطأ'}];
    if(q.kind==='order')o.items=c.perm.map(i=>q.items[i]);if(q.kind==='match'){o.left=q.pairs.map(p=>p[0]);o.right=c.perm.map(i=>q.pairs[i][1])}
    if(q.kind==='clues')o.clues=q.clues.slice(0,open||s.phase==='review'||s.phase==='rescue'||adm?3:c.clue+1),o.clue=c.clue;
@@ -277,7 +277,7 @@ function view(s,k){
   o.sent=s.teams.filter(t=>c.ans[t.id]).map(t=>t.id);
   if(s.phase==='tactics')o.on=Object.keys(s.set.tools).filter(k=>s.set.tools[k].on&&k!=='rescue'),o.played=s.teams.filter(t=>(c.cards[t.id]||[]).length).length;
   if(s.phase==='rescue')o.rescue=Object.fromEntries(Object.entries(c.rescue).map(([k,v])=>[k,v]));
-  if(open||adm){o.answer=ch(q)?q.opts[q.a]:q.kind==='tf'?['صح','خطأ'][q.a]:q.kind==='order'?q.items.join(' ← '):q.kind==='match'?q.pairs.map(p=>p.join(': ')).join(' | '):q.answer||q.accepts?.[0]||'';if(ch(q)||q.kind==='tf')o.a=q.a;if(q.kind==='order')o.right=q.items;if(q.kind==='match')o.pairs=q.pairs;o.explain=q.explain;o.source=q.source}
+  if(open||adm){o.answer=ch(q)?q.opts[q.a]:q.kind==='tf'?['صح','خطأ'][q.a]:q.kind==='order'?q.items.join(' ← '):q.kind==='match'?q.pairs.map(p=>p.join(': ')).join(' | '):(q.kind==='text'&&q.answer==='الجواب عند المشرف'&&c.g&&s.teams.map(t=>c.g[t.id]===1&&c.ans[t.id]?String(c.ans[t.id].v?.t??c.ans[t.id].v??''):'').find(x=>x&&x!=='[object Object]'))||q.answer||q.accepts?.[0]||'';if(ch(q)||q.kind==='tf')o.a=q.a;if(q.kind==='order')o.right=q.items;if(q.kind==='match')o.pairs=q.pairs;o.explain=q.explain;o.source=q.source}
   if(open){o.res={};for(const t of s.teams){const x=c.res[t.id];o.res[t.id]={...x,v:show(c,x.v),d:s.ledger.filter(e=>e.run===c.run&&!e.undone).reduce((a,e)=>a+(e.d[t.id]||0),0)}}o.why=c.why||null}
  }
  if(s.phase==='box'){v.box={open:s.box.open,picked:Object.keys(s.box.pick),pick:s.box.open?s.box.pick:mine?{[mine]:s.box.pick[mine]}:{},prize:s.box.open?Object.fromEntries(s.teams.filter(t=>s.box.pick[t.id]==='open').map(t=>[t.id,s.box.prize[t.id]])):{}}}
@@ -322,8 +322,8 @@ const server=http.createServer(async(q,r)=>{
  try{
  if(q.method==='POST'&&u.pathname.startsWith('/api/')){
   const act=u.pathname.slice(5),m=await body(q,act==='admin'||act==='create'?2e7:act==='restore'?4e7:2e4),s=S.get(String(m.code||''));
-  if(act==='create'){if(PIN&&!eq(m.pin,PIN))return send(403,{e:'رمز المشرف غير صحيح',pin:true});if(S.size>60)return send(429,{e:'عدد المسابقات المفتوحة كبير'});const n=create(m);return send(200,{code:n.code,admin:n.admin,display:n.display})}
-  if(act==='restore'){if(PIN&&!eq(m.pin,PIN))return send(403,{e:'رمز المشرف غير صحيح',pin:true});const x=m.state;if(!x||S.has(x.code))return send(409,{e:'لا حاجة للاسترجاع'});const b=validBank(x.bank);if(!b)return send(400,{e:'نسخة غير صالحة'});return load(x)?send(200,{ok:1}):send(400,{e:'نسخة غير صالحة'})}
+  if(act==='create'){if(PIN&&!eq(nrm(m.pin),nrm(PIN)))return send(403,{e:'رمز المشرف غير صحيح',pin:true});if(S.size>60)return send(429,{e:'عدد المسابقات المفتوحة كبير'});const n=create(m);return send(200,{code:n.code,admin:n.admin,display:n.display})}
+  if(act==='restore'){if(PIN&&!eq(nrm(m.pin),nrm(PIN)))return send(403,{e:'رمز المشرف غير صحيح',pin:true});const x=m.state;if(!x||S.has(x.code))return send(409,{e:'لا حاجة للاسترجاع'});const b=validBank(x.bank);if(!b)return send(400,{e:'نسخة غير صالحة'});return load(x)?send(200,{ok:1}):send(400,{e:'نسخة غير صالحة'})}
   if(!s){const ip=q.socket.remoteAddress;tries.set(ip,(tries.get(ip)||0)+1);return send(404,{e:'ما لقينا مسابقة بهذا الرمز',gone:true})}
   if(act==='join'){
    let p=m.pid&&s.players[m.pid];if(p&&!eq(p.token,m.token))p=null;
